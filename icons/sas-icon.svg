@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sasBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B4EA2"/>
+      <stop offset="55%" stop-color="#061B44"/>
+      <stop offset="100%" stop-color="#031029"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FCD34D"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#sasBlue)"/>
+  <!-- Shield outline -->
+  <path d="M256 48 L420 104 V252 C420 356 346 426 256 464 C166 426 92 356 92 252 V104 Z" fill="#0B4EA2" stroke="#FFFFFF" stroke-width="14"/>
+  <path d="M256 68 L400 118 V248 C400 340 334 404 256 438 C178 404 112 340 112 248 V118 Z" fill="#061B44" stroke="#60A5FA" stroke-width="4" stroke-opacity="0.5"/>
+  <!-- Basketball subtle arcs -->
+  <circle cx="256" cy="240" r="96" fill="none" stroke="#1E88E5" stroke-width="6" stroke-opacity="0.4"/>
+  <path d="M160 240 H352 M256 144 V336 M186 174 C222 206 222 274 186 306 M326 174 C290 206 290 274 326 306" fill="none" stroke="#1E88E5" stroke-width="5" stroke-opacity="0.35"/>
+  <!-- Top banner -->
+  <text x="256" y="142" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-size="30" font-weight="900" fill="url(#gold)" letter-spacing="4">SÚRIA</text>
+  <!-- SAS monogram -->
+  <text x="256" y="274" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-size="112" font-weight="900" fill="#FFFFFF" letter-spacing="4">SAS</text>
+  <!-- Bottom label -->
+  <text x="256" y="348" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="800" fill="#93C5FD" letter-spacing="5">BÀSQUET</text>
+</svg>
