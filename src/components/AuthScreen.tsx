@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { LogIn, UserPlus, Shield } from 'lucide-react';
-import { api } from '../api';
+import { api, IS_STATIC_DEMO } from '../api';
 import type { LeagueSettings, User } from '../types';
 
 interface Props {
@@ -47,7 +47,7 @@ export function AuthScreen({ settings, onAuthenticated }: Props) {
       <div className="w-full max-w-md space-y-5">
         <div className="text-center text-white space-y-2">
           <img
-            src={settings.club_logo_url || '/icons/sas-icon.svg'}
+            src={settings.club_logo_url || `${import.meta.env.BASE_URL}icons/sas-icon.svg`}
             alt="SA Súria"
             className="mx-auto h-20 w-20 rounded-2xl shadow-xl ring-4 ring-white/20 bg-blue-950 object-cover"
           />
@@ -161,6 +161,11 @@ export function AuthScreen({ settings, onAuthenticated }: Props) {
               Usuari: <code className="font-bold bg-white px-1 rounded">admin</code> · Contrasenya:{' '}
               <code className="font-bold bg-white px-1 rounded">sasadmin</code> (pots canviar-la dins de Perfil).
             </p>
+            {IS_STATIC_DEMO && (
+              <p className="pt-1 border-t border-blue-200/70 text-[10px] text-blue-800">
+                <strong>Mode Previsualització (GitHub Pages):</strong> les dades es guarden al teu navegador. Per jugar tots junts des de mòbils diferents caldrà publicar el servidor Node.
+              </p>
+            )}
           </div>
         </div>
       </div>

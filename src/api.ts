@@ -1,4 +1,13 @@
+import { handleStaticDemoRequest } from './staticDemoApi';
+
+export const IS_STATIC_DEMO =
+  import.meta.env.VITE_STATIC_DEMO === 'true' ||
+  (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io'));
+
 export async function api<T>(url: string, options: RequestInit = {}): Promise<T> {
+  if (IS_STATIC_DEMO) {
+    return handleStaticDemoRequest<T>(url, options);
+  }
   const res = await fetch(url, {
     credentials: 'include',
     ...options,

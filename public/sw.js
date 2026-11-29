@@ -1,5 +1,5 @@
-const CACHE_NAME = 'lliga-sas-v1';
-const APP_SHELL = ['/', '/manifest.webmanifest', '/icons/sas-icon.svg'];
+const CACHE_NAME = 'lliga-sas-v2';
+const APP_SHELL = ['./', './manifest.webmanifest', './icons/sas-icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -19,7 +19,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  if (url.pathname.startsWith('/api') || url.pathname.startsWith('/uploads')) {
+  if (url.pathname.includes('/api/') || url.pathname.includes('/uploads/')) {
     return;
   }
   event.respondWith(

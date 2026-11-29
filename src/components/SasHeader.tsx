@@ -10,7 +10,7 @@ interface Props {
 }
 
 export function SasHeader({ settings, user, marketLocked, onOpenAdmin }: Props) {
-  const logoSrc = settings.club_logo_url || '/icons/sas-icon.svg';
+  const logoSrc = settings.club_logo_url || `${import.meta.env.BASE_URL}icons/sas-icon.svg`;
 
   return (
     <header className="sas-gradient text-white sticky top-0 z-30 shadow-lg border-b border-blue-400/20">
