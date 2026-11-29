@@ -10,6 +10,7 @@ import {
   computeBaseValuation,
   computeFantasyPoints,
   computeBrokerNewPrice,
+  findAutofillPicks,
 } from './gameLogic.js';
 
 initDatabase();
@@ -467,6 +468,62 @@ app.post('/api/team/captain', requireAuth, (req, res) => {
   res.json({ user: sanitizeUser(updatedUser) });
 });
 
+app.post('/api/team/autofill', requireAuth, (req, res) => {
+  const lock = isMarketLocked();
+  if (lock.locked) return res.status(403).json({ error: lock.reason });
+
+  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+  const roster = getUserRoster(user.id);
+  const occupiedSlots = new Set(roster.map((r) => r.slot));
+  const emptySlots = SLOTS.filter((s) => !occupiedSlots.has(s));
+
+  if (emptySlots.length === 0) {
+    return res.json({ user: sanitizeUser(user), roster });
+  }
+
+  const ownedIds = new Set(roster.map((r) => r.player_id));
+  const allActive = db.prepare('SELECT * FROM players WHERE active = 1').all().filter((p) => !ownedIds.has(p.id));
+  const healthy = allActive.filter((p) => p.status === 'fit' || p.status === 'doubt');
+
+  let picks = findAutofillPicks(emptySlots, healthy, user.budget_remaining);
+  if (!picks) {
+    picks = findAutofillPicks(emptySlots, allActive, user.budget_remaining);
+  }
+  if (!picks) {
+    return res.status(400).json({ error: 'No s’ha pogut completar l’equip amb el pressupost actual. Ven algun jugador car per fer caixa!' });
+  }
+
+  const settings = getSettings();
+  if (user.squad_locked && user.changes_used_this_round + picks.length > settings.max_changes_per_round) {
+    return res.status(400).json({ error: `No et queden prou canvis (${settings.max_changes_per_round - user.changes_used_this_round} disponibles).` });
+  }
+
+  db.exec('BEGIN');
+  try {
+    let spent = 0;
+    const ins = db.prepare('INSERT INTO user_roster (user_id, slot, player_id, bought_price) VALUES (?, ?, ?, ?)');
+    for (const pick of picks) {
+      ins.run(user.id, pick.slot, pick.player.id, pick.player.price);
+      spent += pick.player.price;
+    }
+    const captainId = user.captain_player_id || picks[0]?.player.id || null;
+    const nextChanges = user.squad_locked ? user.changes_used_this_round + picks.length : user.changes_used_this_round;
+    db.prepare('UPDATE users SET budget_remaining = ?, captain_player_id = ?, changes_used_this_round = ? WHERE id = ?').run(
+      user.budget_remaining - spent,
+      captainId,
+      nextChanges,
+      user.id
+    );
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+
+  const updatedUser = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+  res.json({ user: sanitizeUser(updatedUser), roster: getUserRoster(user.id) });
+});
+
 // --- LEADERBOARD & ROUNDS ---
 app.get('/api/leaderboard', (req, res) => {
   const users = db
@@ -625,6 +682,71 @@ app.put('/api/admin/players/:id', requireAdmin, (req, res) => {
   );
 
   res.json({ player: db.prepare('SELECT * FROM players WHERE id = ?').get(existing.id) });
+});
+
+app.post('/api/admin/players/bulk', requireAdmin, (req, res) => {
+  const { players: list, replaceExisting } = req.body || {};
+  if (!Array.isArray(list) || list.length === 0) {
+    return res.status(400).json({ error: 'No s’ha rebut cap jugador vàlid per importar.' });
+  }
+
+  db.exec('BEGIN');
+  try {
+    if (replaceExisting) {
+      const settings = getSettings();
+      db.prepare('DELETE FROM user_roster').run();
+      db.prepare('UPDATE users SET budget_remaining = ?, captain_player_id = NULL, changes_used_this_round = 0, squad_locked = 0').run(
+        settings.initial_budget
+      );
+      db.prepare('UPDATE players SET active = 0').run();
+    }
+
+    const insertPlayer = db.prepare(`
+      INSERT INTO players (name, surname, age, category, jersey_number, position, height_cm, photo_url, price, previous_price, initial_price, status, injury_note)
+      VALUES (?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, 'fit', '')
+    `);
+
+    let inserted = 0;
+    for (const item of list) {
+      if (!item.name || !['BASE', 'ALER', 'PIVOT'].includes(item.position)) continue;
+      const price = Math.max(50000, Number(item.price || 220000));
+      insertPlayer.run(
+        String(item.name).trim(),
+        String(item.surname || '').trim() || 'Súria',
+        Number(item.age || 13),
+        String(item.category || '1r ESO'),
+        Number(item.jersey_number || 0),
+        item.position,
+        Number(item.height_cm || 165),
+        price,
+        price,
+        price
+      );
+      inserted++;
+    }
+    db.exec('COMMIT');
+    res.json({ ok: true, inserted });
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+});
+
+app.post('/api/admin/players/clear-all', requireAdmin, (req, res) => {
+  const settings = getSettings();
+  db.exec('BEGIN');
+  try {
+    db.prepare('DELETE FROM user_roster').run();
+    db.prepare('UPDATE users SET budget_remaining = ?, captain_player_id = NULL, changes_used_this_round = 0, squad_locked = 0').run(
+      settings.initial_budget
+    );
+    db.prepare('UPDATE players SET active = 0').run();
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+  res.json({ ok: true });
 });
 
 app.delete('/api/admin/players/:id', requireAdmin, (req, res) => {

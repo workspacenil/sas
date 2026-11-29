@@ -10,7 +10,7 @@ interface Props {
 
 export function LeaderboardView({ currentUser }: Props) {
   const [managers, setManagers] = useState<ManagerRanking[]>([]);
-  const [tab, setTab] = useState<'total' | 'round'>('total');
+  const [tab, setTab] = useState<'total' | 'round' | 'broker'>('total');
   const [loading, setLoading] = useState(true);
   const [inspecting, setInspecting] = useState<{
     manager: ManagerRanking;
@@ -25,9 +25,11 @@ export function LeaderboardView({ currentUser }: Props) {
       .finally(() => setLoading(false));
   }, []);
 
-  const sorted = [...managers].sort((a, b) =>
-    tab === 'total' ? b.total_points - a.total_points : b.last_round_points - a.last_round_points
-  );
+  const sorted = [...managers].sort((a, b) => {
+    if (tab === 'total') return b.total_points - a.total_points;
+    if (tab === 'round') return b.last_round_points - a.last_round_points;
+    return b.team_value - a.team_value;
+  });
 
   async function openRival(m: ManagerRanking) {
     const res = await api<{ roster: RosterItem[]; snapshot_points: number | null }>(`/api/managers/${m.id}/roster`);
@@ -36,7 +38,7 @@ export function LeaderboardView({ currentUser }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between px-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Lliga Privada SAS</p>
           <h2 className="font-display text-2xl font-extrabold uppercase text-slate-900 leading-none">Classificació</h2>
@@ -45,7 +47,7 @@ export function LeaderboardView({ currentUser }: Props) {
         <div className="flex rounded-xl bg-slate-200/80 p-1 text-xs font-extrabold">
           <button
             onClick={() => setTab('total')}
-            className={`rounded-lg px-3 py-1.5 transition cursor-pointer ${
+            className={`rounded-lg px-2.5 py-1.5 transition cursor-pointer ${
               tab === 'total' ? 'bg-blue-700 text-white shadow-xs' : 'text-slate-600'
             }`}
           >
@@ -53,11 +55,19 @@ export function LeaderboardView({ currentUser }: Props) {
           </button>
           <button
             onClick={() => setTab('round')}
-            className={`rounded-lg px-3 py-1.5 transition cursor-pointer ${
+            className={`rounded-lg px-2.5 py-1.5 transition cursor-pointer ${
               tab === 'round' ? 'bg-blue-700 text-white shadow-xs' : 'text-slate-600'
             }`}
           >
             Jornada
+          </button>
+          <button
+            onClick={() => setTab('broker')}
+            className={`rounded-lg px-2.5 py-1.5 transition cursor-pointer ${
+              tab === 'broker' ? 'bg-blue-700 text-white shadow-xs' : 'text-slate-600'
+            }`}
+          >
+            Bròker €
           </button>
         </div>
       </div>
@@ -124,8 +134,19 @@ export function LeaderboardView({ currentUser }: Props) {
                 </div>
 
                 <div className="text-right shrink-0">
-                  <div className="font-display text-2xl font-extrabold text-blue-900 leading-none">{pts.toFixed(1)}</div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase mt-0.5">punts</div>
+                  {tab === 'broker' ? (
+                    <>
+                      <div className="font-display text-xl font-extrabold text-emerald-700 leading-none">
+                        {formatCompactMoney(m.team_value)}
+                      </div>
+                      <div className="text-[10px] font-bold text-slate-400 uppercase mt-0.5">valor</div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="font-display text-2xl font-extrabold text-blue-900 leading-none">{pts.toFixed(1)}</div>
+                      <div className="text-[10px] font-bold text-slate-400 uppercase mt-0.5">punts</div>
+                    </>
+                  )}
                 </div>
               </button>
             );

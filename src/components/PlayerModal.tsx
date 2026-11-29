@@ -200,7 +200,38 @@ export function PlayerModal({
                     Encara no s’ha disputat cap jornada puntuada per a aquest jugador.
                   </div>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-3">
+                    {/* Mini Bar Chart */}
+                    <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3">
+                      <div className="flex items-end gap-2 h-20 pt-2">
+                        {[...history].reverse().map((h) => {
+                          const maxAbs = Math.max(20, ...history.map((x) => Math.abs(x.fantasy_points)));
+                          const pct = Math.max(8, Math.round((Math.max(0, h.fantasy_points) / maxAbs) * 100));
+                          return (
+                            <div key={h.round_id} className="flex-1 flex flex-col items-center gap-1 min-w-0">
+                              <span className="text-[10px] font-extrabold text-blue-900">
+                                {h.fantasy_points.toFixed(0)}
+                              </span>
+                              <div className="w-full max-w-[30px] h-11 flex items-end justify-center">
+                                <div
+                                  style={{ height: `${pct}%` }}
+                                  className={`w-full rounded-t-md ${
+                                    h.fantasy_points >= 15
+                                      ? 'bg-blue-700'
+                                      : h.fantasy_points > 0
+                                      ? 'bg-sky-500'
+                                      : 'bg-red-400'
+                                  }`}
+                                />
+                              </div>
+                              <span className="text-[10px] font-bold text-slate-500">J{h.round_number}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
                     {history.map((h) => (
                       <div
                         key={h.round_id}
@@ -240,6 +271,7 @@ export function PlayerModal({
                         </div>
                       </div>
                     ))}
+                    </div>
                   </div>
                 )}
               </div>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Plus, Crown, ArrowLeftRight, AlertTriangle, CheckCircle2, X, Search } from 'lucide-react';
+import { Plus, Crown, ArrowLeftRight, AlertTriangle, CheckCircle2, X, Search, Sparkles } from 'lucide-react';
 import type { LeagueSettings, Player, RosterItem, SlotKey, User } from '../types';
 import { formatCompactMoney, formatMoney } from '../api';
 import { PlayerAvatar, PositionBadge, StatusBadge } from './PlayerAvatar';
@@ -15,6 +15,7 @@ interface Props {
   onSell: (slot: SlotKey) => Promise<void>;
   onMakeCaptain: (playerId: number) => Promise<void>;
   onMoveSlot: (fromSlot: SlotKey, toSlot: SlotKey) => Promise<void>;
+  onAutofill: () => Promise<void>;
   onInspectPlayer: (playerId: number) => void;
 }
 
@@ -38,6 +39,7 @@ export function CourtView({
   onSell,
   onMakeCaptain,
   onMoveSlot,
+  onAutofill,
   onInspectPlayer,
 }: Props) {
   const [pickingSlot, setPickingSlot] = useState<SlotKey | null>(null);
@@ -170,16 +172,33 @@ export function CourtView({
           <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">El Meu Quintet + 6è Home</p>
           <h2 className="font-display text-2xl font-extrabold uppercase text-slate-900 leading-none">{user.team_name}</h2>
         </div>
-        <div className="text-right">
+        <div className="text-right flex items-center gap-2">
+          {roster.length < 6 && !marketLocked && (
+            <button
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await onAutofill();
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              disabled={busy}
+              className="inline-flex items-center gap-1 rounded-full bg-blue-700 px-3 py-1.5 text-[11px] font-extrabold text-white shadow hover:bg-blue-800 disabled:opacity-60 transition cursor-pointer"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+              Autocompletar
+            </button>
+          )}
           {roster.length === 6 ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-extrabold text-emerald-800">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              Equip complet (6/6)
+              6/6
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-extrabold text-amber-900">
               <AlertTriangle className="h-3.5 w-3.5" />
-              Falten {6 - roster.length} per puntuar
+              Falten {6 - roster.length}
             </span>
           )}
         </div>

@@ -104,7 +104,7 @@ function createInitialDb(): DemoDb {
     settings: {
       id: 1,
       league_name: 'SuperManager SAS Súria',
-      season: 'Temporada 2026-27 · 1r i 2n ESO',
+      season: 'Temporada 2026-27 · 1r i 2n ESO (Infantil)',
       initial_budget: initialBudget,
       max_changes_per_round: 3,
       victory_bonus_pct: 20,
@@ -119,10 +119,10 @@ function createInitialDb(): DemoDb {
       {
         id: 1,
         round_number: 1,
-        title: 'Jornada 1 · SA Súria vs CB Artés',
+        title: 'Jornada 1 · Grup Arc S.A. Súria vs CB Artés',
         match_date: '2026-12-05',
         match_time: '11:30',
-        match_location: 'Pavelló Municipal de Súria',
+        match_location: 'Pavelló Josep Fàbrega i Tort (Súria)',
         sas_score: null,
         opponent_score: null,
         team_won: 0,
@@ -375,6 +375,48 @@ export async function handleStaticDemoRequest<T>(url: string, options: RequestIn
     return { user: sanitizeUser(currentUser) } as T;
   }
 
+  if (path === '/api/team/autofill' && method === 'POST') {
+    if (!currentUser) throw new Error('Sessió no iniciada');
+    const lock = getLock(db);
+    if (lock.locked) throw new Error(lock.reason);
+    const slots: SlotKey[] = ['BASE', 'ALER_1', 'ALER_2', 'PIVOT_1', 'PIVOT_2', 'SIXTH'];
+    const currentRoster = getRosterItems(db, currentUser.id);
+    const occupied = new Set(currentRoster.map((r) => r.slot));
+    const empty = slots.filter((s) => !occupied.has(s)).sort((a, b) => (a === 'SIXTH' ? 1 : b === 'SIXTH' ? -1 : 0));
+    const ownedIds = new Set(currentRoster.map((r) => r.player_id));
+    const active = db.players.filter((p) => p.active === 1 && !ownedIds.has(p.id));
+    const healthy = active.filter((p) => p.status === 'fit' || p.status === 'doubt');
+
+    const solve = (pool: Player[], idx: number, rem: number, used: Set<number>): { slot: SlotKey; player: Player }[] | null => {
+      if (idx >= empty.length) return [];
+      const slot = empty[idx];
+      const candidates = pool.filter((p) => !used.has(p.id) && canSlotAccept(slot, p.position) && p.price <= rem);
+      for (const p of candidates) {
+        used.add(p.id);
+        const rest = solve(pool, idx + 1, rem - p.price, used);
+        if (rest) return [{ slot, player: p }, ...rest];
+        used.delete(p.id);
+      }
+      return null;
+    };
+
+    const shuffledHealthy = [...healthy].sort(() => Math.random() - 0.5);
+    const shuffledAll = [...active].sort(() => Math.random() - 0.5);
+    const picks = solve(shuffledHealthy, 0, currentUser.budget_remaining, new Set()) || solve(shuffledAll, 0, currentUser.budget_remaining, new Set());
+    if (!picks) throw new Error('No s’ha pogut completar l’equip amb el pressupost actual.');
+    if (currentUser.squad_locked && currentUser.changes_used_this_round + picks.length > db.settings.max_changes_per_round) {
+      throw new Error('No et queden prou canvis aquesta jornada.');
+    }
+    for (const pick of picks) {
+      db.roster.push({ user_id: currentUser.id, slot: pick.slot, player_id: pick.player.id, bought_price: pick.player.price });
+      currentUser.budget_remaining -= pick.player.price;
+    }
+    if (!currentUser.captain_player_id && picks[0]) currentUser.captain_player_id = picks[0].player.id;
+    if (currentUser.squad_locked) currentUser.changes_used_this_round += picks.length;
+    saveDb(db);
+    return { user: sanitizeUser(currentUser), roster: getRosterItems(db, currentUser.id) } as T;
+  }
+
   if (path === '/api/leaderboard' && method === 'GET') {
     const managers = db.users
       .map((u) => {
@@ -475,6 +517,62 @@ export async function handleStaticDemoRequest<T>(url: string, options: RequestIn
     db.players.push(p);
     saveDb(db);
     return { player: p } as T;
+  }
+
+  if (path === '/api/admin/players/bulk' && method === 'POST') {
+    const list = Array.isArray(body.players) ? body.players : [];
+    if (list.length === 0) throw new Error('No s’ha rebut cap jugador vàlid.');
+    if (body.replaceExisting) {
+      db.roster = [];
+      for (const p of db.players) p.active = 0;
+      for (const u of db.users) {
+        u.budget_remaining = db.settings.initial_budget;
+        u.captain_player_id = null;
+        u.changes_used_this_round = 0;
+        u.squad_locked = 0;
+      }
+    }
+    let inserted = 0;
+    for (const item of list) {
+      if (!item.name || !['BASE', 'ALER', 'PIVOT'].includes(item.position)) continue;
+      const price = Math.max(50000, Number(item.price || 220000));
+      db.players.push({
+        id: db.nextIds.player++,
+        name: String(item.name).trim(),
+        surname: String(item.surname || '').trim() || 'Súria',
+        age: Number(item.age || 13),
+        category: String(item.category || '1r ESO'),
+        jersey_number: Number(item.jersey_number || 0),
+        position: item.position,
+        height_cm: Number(item.height_cm || 165),
+        photo_url: '',
+        price,
+        previous_price: price,
+        initial_price: price,
+        status: 'fit',
+        injury_note: '',
+        avg_points: 0,
+        total_points: 0,
+        games_played: 0,
+        active: 1,
+      });
+      inserted++;
+    }
+    saveDb(db);
+    return { ok: true, inserted } as T;
+  }
+
+  if (path === '/api/admin/players/clear-all' && method === 'POST') {
+    db.roster = [];
+    for (const p of db.players) p.active = 0;
+    for (const u of db.users) {
+      u.budget_remaining = db.settings.initial_budget;
+      u.captain_player_id = null;
+      u.changes_used_this_round = 0;
+      u.squad_locked = 0;
+    }
+    saveDb(db);
+    return { ok: true } as T;
   }
 
   if (path.startsWith('/api/admin/players/') && method === 'PUT') {

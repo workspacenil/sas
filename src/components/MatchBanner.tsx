@@ -17,6 +17,19 @@ function formatCatalanDate(dateStr: string): string {
   });
 }
 
+function getCountdownLabel(dateStr: string): string | null {
+  if (!dateStr) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const match = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(match.getTime())) return null;
+  const diffDays = Math.round((match.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  if (diffDays === 0) return 'Avui!';
+  if (diffDays === 1) return 'Demà';
+  if (diffDays > 1 && diffDays <= 14) return `D'aquí ${diffDays} dies`;
+  return null;
+}
+
 export function MatchBanner({ rounds, onGoToRounds }: Props) {
   const liveRound = rounds.find((r) => r.status === 'live');
   const nextRound = rounds
@@ -27,6 +40,7 @@ export function MatchBanner({ rounds, onGoToRounds }: Props) {
   if (!target) return null;
 
   const isLive = target.status === 'live';
+  const countdown = !isLive ? getCountdownLabel(target.match_date) : null;
 
   return (
     <button
@@ -49,6 +63,11 @@ export function MatchBanner({ rounds, onGoToRounds }: Props) {
             <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 text-blue-800 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider">
               <Radio className="h-3 w-3" />
               Pròxim Partit
+            </span>
+          )}
+          {countdown && (
+            <span className="rounded-full bg-amber-100 text-amber-900 px-2 py-0.5 text-[10px] font-extrabold">
+              {countdown}
             </span>
           )}
         </div>

@@ -20,7 +20,7 @@ export function initDatabase() {
     CREATE TABLE IF NOT EXISTS league_settings (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       league_name TEXT NOT NULL DEFAULT 'SuperManager SAS Súria',
-      season TEXT NOT NULL DEFAULT 'Temporada 2026-27 · 1r i 2n ESO',
+      season TEXT NOT NULL DEFAULT 'Temporada 2026-27 · 1r i 2n ESO (Infantil)',
       initial_budget INTEGER NOT NULL DEFAULT 1500000,
       max_changes_per_round INTEGER NOT NULL DEFAULT 3,
       victory_bonus_pct INTEGER NOT NULL DEFAULT 20,
@@ -217,13 +217,13 @@ function seedInitialData() {
   if (roundCount === 0) {
     db.prepare(`
       INSERT INTO rounds (round_number, title, match_date, match_time, match_location, status)
-      VALUES (1, 'Jornada 1 · SA Súria vs CB Artés', '2026-12-05', '11:30', 'Pavelló Municipal de Súria', 'open')
+      VALUES (1, 'Jornada 1 · Grup Arc S.A. Súria vs CB Artés', '2026-12-05', '11:30', 'Pavelló Josep Fàbrega i Tort (Súria)', 'open')
     `).run();
   } else {
     db.prepare(`
       UPDATE rounds
       SET match_time = CASE WHEN match_time = '' THEN '11:30' ELSE match_time END,
-          match_location = CASE WHEN match_location = '' THEN 'Pavelló Municipal de Súria' ELSE match_location END
+          match_location = CASE WHEN match_location = '' OR match_location = 'Pavelló Municipal de Súria' THEN 'Pavelló Josep Fàbrega i Tort (Súria)' ELSE match_location END
       WHERE round_number = 1
     `).run();
   }

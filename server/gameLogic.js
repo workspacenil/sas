@@ -53,3 +53,27 @@ export function canSlotAcceptPosition(slot, position) {
   if (req === 'ANY') return true;
   return req === position;
 }
+
+export function findAutofillPicks(emptySlots, candidatePlayers, budget) {
+  // Put specific positional slots before SIXTH so we don't accidentally consume a needed Base/Pivot
+  const ordered = [...emptySlots].sort((a, b) => (a === 'SIXTH' ? 1 : b === 'SIXTH' ? -1 : 0));
+  const pool = [...candidatePlayers].sort(() => Math.random() - 0.5);
+
+  function solve(idx, remainingBudget, usedIds) {
+    if (idx >= ordered.length) return [];
+    const slot = ordered[idx];
+    const fits = pool.filter((p) => !usedIds.has(p.id) && canSlotAcceptPosition(slot, p.position) && p.price <= remainingBudget);
+    // Try affordable options (randomized first, fallback cheapest-first if tight)
+    for (const p of fits) {
+      usedIds.add(p.id);
+      const rest = solve(idx + 1, remainingBudget - p.price, usedIds);
+      if (rest !== null) {
+        return [{ slot, player: p }, ...rest];
+      }
+      usedIds.delete(p.id);
+    }
+    return null;
+  }
+
+  return solve(0, budget, new Set());
+}

@@ -108,6 +108,17 @@ export function App() {
     }
   }
 
+  async function handleAutofill() {
+    try {
+      const res = await api<{ user: User; roster: RosterItem[] }>('/api/team/autofill', {
+        method: 'POST',
+      });
+      setData((prev) => (prev ? { ...prev, user: res.user, roster: res.roster } : prev));
+    } catch (err) {
+      showError(err);
+    }
+  }
+
   async function handleLogout() {
     await api('/api/auth/logout', { method: 'POST' });
     await refresh();
@@ -157,6 +168,7 @@ export function App() {
               onSell={handleSell}
               onMakeCaptain={handleMakeCaptain}
               onMoveSlot={handleMoveSlot}
+              onAutofill={handleAutofill}
               onInspectPlayer={setInspectPlayerId}
             />
           </div>

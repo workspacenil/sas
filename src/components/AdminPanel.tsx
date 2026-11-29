@@ -15,6 +15,7 @@ import {
   X,
   KeyRound,
   RotateCcw,
+  Upload,
 } from 'lucide-react';
 import { api, formatMoney, uploadImageFile } from '../api';
 import type { InjuryStatus, LeagueSettings, Player, Position, Round, RoundStatRow } from '../types';
@@ -61,13 +62,16 @@ export function AdminPanel({ settings, players, rounds, onRefresh }: Props) {
   // Player form modal
   const [editingPlayer, setEditingPlayer] = useState<Partial<Player> | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [showBulkModal, setShowBulkModal] = useState(false);
+  const [bulkText, setBulkText] = useState('');
+  const [bulkReplace, setBulkReplace] = useState(false);
 
   // Rounds & stats state
   const [selectedRoundId, setSelectedRoundId] = useState<number | null>(rounds[0]?.id ?? null);
   const [newRoundTitle, setNewRoundTitle] = useState('');
   const [newRoundDate, setNewRoundDate] = useState('');
   const [newRoundTime, setNewRoundTime] = useState('11:30');
-  const [newRoundLocation, setNewRoundLocation] = useState('Pavelló Municipal de Súria');
+  const [newRoundLocation, setNewRoundLocation] = useState('Pavelló Josep Fàbrega i Tort (Súria)');
   const [roundMeta, setRoundMeta] = useState<{
     title: string;
     match_date: string;
@@ -216,6 +220,64 @@ export function AdminPanel({ settings, players, rounds, onRefresh }: Props) {
       setErr(err.message);
     } finally {
       setUploadingPhoto(false);
+    }
+  }
+
+  function parseBulkPlayers(raw: string) {
+    return raw
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const parts = line.split(/[;,|\t]/).map((x) => x.trim());
+        const fullName = parts[0] || '';
+        const nameChunks = fullName.split(/\s+/);
+        const name = nameChunks[0] || '';
+        const surname = nameChunks.slice(1).join(' ') || 'Súria';
+        const age = Number(parts[1]) || 13;
+        const jersey_number = Number(parts[2]) || 0;
+        const posRaw = (parts[3] || 'ALER').toUpperCase();
+        const position: Position = posRaw.startsWith('B')
+          ? 'BASE'
+          : posRaw.startsWith('P')
+          ? 'PIVOT'
+          : 'ALER';
+        const category = parts[4] || (age <= 13 ? '1r ESO' : '2n ESO');
+        const price = Number(parts[5]) || 220000;
+        return { name, surname, age, jersey_number, position, category, price };
+      })
+      .filter((p) => p.name.length > 0);
+  }
+
+  async function handleBulkImport(e: React.FormEvent) {
+    e.preventDefault();
+    const parsed = parseBulkPlayers(bulkText);
+    if (parsed.length === 0) {
+      setErr('Escriu almenys un jugador vàlid.');
+      return;
+    }
+    try {
+      const res = await api<{ inserted: number }>('/api/admin/players/bulk', {
+        method: 'POST',
+        body: JSON.stringify({ players: parsed, replaceExisting: bulkReplace }),
+      });
+      setShowBulkModal(false);
+      setBulkText('');
+      await onRefresh();
+      notify(`${res.inserted} jugadors importats correctament!`);
+    } catch (e: any) {
+      setErr(e.message);
+    }
+  }
+
+  async function handleClearAllPlayers() {
+    if (!confirm('Segur que vols buidar tots els jugadors actuals per carregar la plantilla real?')) return;
+    try {
+      await api('/api/admin/players/clear-all', { method: 'POST' });
+      await onRefresh();
+      notify('Plantilla buidada. Ja pots afegir els jugadors reals!');
+    } catch (e: any) {
+      setErr(e.message);
     }
   }
 
@@ -406,27 +468,47 @@ export function AdminPanel({ settings, players, rounds, onRefresh }: Props) {
       {/* SUBTAB 1: PLAYERS */}
       {subTab === 'players' && (
         <div className="space-y-3">
-          <button
-            onClick={() =>
-              setEditingPlayer({
-                name: '',
-                surname: '',
-                age: 13,
-                category: '1r ESO',
-                jersey_number: 1,
-                position: 'BASE',
-                height_cm: 165,
-                photo_url: '',
-                price: 200000,
-                status: 'fit',
-                injury_note: '',
-              })
-            }
-            className="w-full flex items-center justify-center gap-2 rounded-2xl bg-blue-700 py-3 text-sm font-extrabold text-white shadow-md hover:bg-blue-800 transition cursor-pointer"
-          >
-            <Plus className="h-4 w-4" />
-            Afegir nou jugador (amb foto, edat...)
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={() =>
+                setEditingPlayer({
+                  name: '',
+                  surname: '',
+                  age: 13,
+                  category: '1r ESO',
+                  jersey_number: 1,
+                  position: 'BASE',
+                  height_cm: 165,
+                  photo_url: '',
+                  price: 200000,
+                  status: 'fit',
+                  injury_note: '',
+                })
+              }
+              className="flex-1 flex items-center justify-center gap-1.5 rounded-2xl bg-blue-700 py-3 px-3 text-xs sm:text-sm font-extrabold text-white shadow-md hover:bg-blue-800 transition cursor-pointer"
+            >
+              <Plus className="h-4 w-4 shrink-0" />
+              Afegir jugador
+            </button>
+
+            <button
+              onClick={() => setShowBulkModal(true)}
+              className="flex items-center justify-center gap-1.5 rounded-2xl bg-white border border-blue-700 py-3 px-3 text-xs font-extrabold text-blue-800 hover:bg-blue-50 transition cursor-pointer"
+            >
+              <Upload className="h-4 w-4 shrink-0" />
+              Importar llista
+            </button>
+
+            {players.length > 0 && (
+              <button
+                onClick={handleClearAllPlayers}
+                title="Buidar tots els jugadors (per treure els d'exemple)"
+                className="flex items-center justify-center rounded-2xl bg-red-50 border border-red-200 px-3 text-xs font-extrabold text-red-700 hover:bg-red-100 transition cursor-pointer"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
+          </div>
 
           <div className="space-y-2">
             {players.map((p) => (
@@ -1133,6 +1215,67 @@ export function AdminPanel({ settings, players, rounds, onRefresh }: Props) {
                 className="w-full rounded-xl bg-blue-700 py-3 text-sm font-extrabold text-white hover:bg-blue-800 transition cursor-pointer"
               >
                 {editingPlayer.id ? 'Desar canvis del jugador' : 'Crear jugador'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* BULK IMPORT MODAL */}
+      {showBulkModal && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/75 backdrop-blur-xs p-0 sm:p-4">
+          <form
+            onSubmit={handleBulkImport}
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white shadow-2xl"
+          >
+            <div className="sas-gradient text-white p-4 flex items-center justify-between">
+              <div>
+                <h3 className="font-display text-xl font-extrabold uppercase">Importar llista de jugadors</h3>
+                <p className="text-[11px] text-blue-200">Enganxa els jugadors reals de 1r i 2n ESO de cop</p>
+              </div>
+              <button type="button" onClick={() => setShowBulkModal(false)} className="rounded-full bg-white/15 p-1.5 cursor-pointer">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-3">
+              <div className="rounded-xl bg-blue-50 border border-blue-100 p-3 text-[11px] text-blue-900 space-y-1">
+                <p className="font-extrabold">Format (1 jugador per línia, separat per comes):</p>
+                <p className="font-mono text-[10px] bg-white rounded p-1.5 border border-blue-100">
+                  Nom Cognom, Edat, Dorsal, Posició (BASE/ALER/PIVOT), Curs, Preu
+                </p>
+                <p className="text-[10px] text-blue-800">
+                  Exemple: <code>Marc Vila, 13, 4, BASE, 1r ESO, 240000</code> (si només poses Nom i Cognom ja funciona!).
+                </p>
+              </div>
+
+              <textarea
+                rows={7}
+                value={bulkText}
+                onChange={(e) => setBulkText(e.target.value)}
+                placeholder={'Marc Vila, 13, 4, BASE, 1r ESO, 240000\nPol Garcia, 14, 11, ALER, 2n ESO, 280000'}
+                className="w-full rounded-2xl border border-slate-200 p-3 text-xs font-mono outline-none focus:border-blue-600"
+              />
+
+              <label className="flex items-center gap-2 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs font-bold text-amber-900 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={bulkReplace}
+                  onChange={(e) => setBulkReplace(e.target.checked)}
+                  className="accent-amber-600"
+                />
+                Substituir els jugadors actuals (esborra els d’exemple)
+              </label>
+
+              <div className="flex items-center justify-between text-xs text-slate-600">
+                <span>Detectats: <strong>{parseBulkPlayers(bulkText).length}</strong> jugadors</span>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-blue-700 py-3 text-sm font-extrabold text-white hover:bg-blue-800 transition cursor-pointer"
+              >
+                Importar jugadors ara
               </button>
             </div>
           </form>
