@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --sas-navy: #061b44;
+    --sas-royal: #0b4ea2;
+    --sas-sky: #1e88e5;
+    --sas-ice: #eff6ff;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: #f1f5f9;
+    color: #0f172a;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-display {
+  font-family: 'Barlow Condensed', 'Plus Jakarta Sans', sans-serif;
+}
+
+.sas-gradient {
+  background: linear-gradient(135deg, #061b44 0%, #0b4ea2 62%, #1565c0 100%);
+}
+
+.sas-court-bg {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.25), transparent 55%),
+    linear-gradient(180deg, #092c6d 0%, #0b4ea2 48%, #072760 100%);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

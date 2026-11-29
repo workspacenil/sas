@@ -1,0 +1,19 @@
+{
+  "name": "SuperManager Lliga SAS Súria",
+  "short_name": "Lliga SAS",
+  "description": "Joc Fantasy de Bàsquet estil SuperManager ACB per al SAS Súria (1r i 2n ESO)",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#061B44",
+  "theme_color": "#061B44",
+  "orientation": "portrait",
+  "lang": "ca",
+  "icons": [
+    {
+      "src": "/icons/sas-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
