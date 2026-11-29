@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus, Crown, ArrowLeftRight, AlertTriangle, CheckCircle2, X, Search, Sparkles, RotateCcw, History } from 'lucide-react';
+import { Plus, Crown, ArrowLeftRight, AlertTriangle, CheckCircle2, X, Search, Sparkles, RotateCcw, History, Share2 } from 'lucide-react';
 import type { LeagueSettings, Player, RosterItem, SlotKey, User } from '../types';
 import { api, formatCompactMoney, formatMoney } from '../api';
 import { PlayerAvatar, PositionBadge, StatusBadge } from './PlayerAvatar';
@@ -17,6 +17,7 @@ interface Props {
   onMoveSlot: (fromSlot: SlotKey, toSlot: SlotKey) => Promise<void>;
   onAutofill: () => Promise<void>;
   onClearTeam: () => Promise<void>;
+  onNotify: (msg: string) => void;
   onInspectPlayer: (playerId: number) => void;
 }
 
@@ -50,6 +51,7 @@ export function CourtView({
   onMoveSlot,
   onAutofill,
   onClearTeam,
+  onNotify,
   onInspectPlayer,
 }: Props) {
   const [pickingSlot, setPickingSlot] = useState<SlotKey | null>(null);
@@ -102,6 +104,27 @@ export function CourtView({
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handleShareTeam() {
+    const order: SlotKey[] = ['BASE', 'ALER_1', 'ALER_2', 'PIVOT_1', 'PIVOT_2', 'SIXTH'];
+    const lines = order.map((s) => {
+      const p = rosterBySlot.get(s);
+      if (!p) return `• ${SLOT_LABELS[s].short}: (buit)`;
+      const cap = user.captain_player_id === p.player_id ? ' (Capità ×2)' : '';
+      return `• ${SLOT_LABELS[s].short}: ${p.name} ${p.surname}${cap}`;
+    });
+    const text = `🏀 ${user.team_name} · SuperManager SAS Súria\n${lines.join('\n')}\n💰 Valor: ${formatMoney(totalTeamValue)} · 🏆 ${user.total_points.toFixed(1)} pts`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: user.team_name, text });
+        return;
+      } catch {
+        // user cancelled or unsupported -> fallback copy
+      }
+    }
+    await navigator.clipboard.writeText(text);
+    onNotify('Equip copiat per compartir al WhatsApp!');
   }
 
   function renderCourtCard(slot: SlotKey) {
@@ -199,6 +222,16 @@ export function CourtView({
           <h2 className="font-display text-2xl font-extrabold uppercase text-slate-900 leading-none">{user.team_name}</h2>
         </div>
         <div className="text-right flex items-center gap-1.5">
+          {roster.length > 0 && (
+            <button
+              onClick={handleShareTeam}
+              title="Compartir equip per WhatsApp"
+              className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-1.5 text-[11px] font-extrabold text-blue-800 hover:bg-blue-100 transition cursor-pointer"
+            >
+              <Share2 className="h-3 w-3" />
+              Compartir
+            </button>
+          )}
           {!user.squad_locked && roster.length > 0 && !marketLocked && (
             <button
               onClick={async () => {

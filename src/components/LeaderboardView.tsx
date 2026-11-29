@@ -144,7 +144,15 @@ export function LeaderboardView({ currentUser }: Props) {
                   ) : (
                     <>
                       <div className="font-display text-2xl font-extrabold text-blue-900 leading-none">{pts.toFixed(1)}</div>
-                      <div className="text-[10px] font-bold text-slate-400 uppercase mt-0.5">punts</div>
+                      <div className="text-[10px] font-bold text-slate-400 mt-0.5">
+                        {idx === 0
+                          ? 'Líder'
+                          : (() => {
+                              const leaderPts = tab === 'total' ? sorted[0].total_points : sorted[0].last_round_points;
+                              const diff = leaderPts - pts;
+                              return diff > 0 ? `-${diff.toFixed(1)} pts` : 'Empat 1r';
+                            })()}
+                      </div>
                     </>
                   )}
                 </div>

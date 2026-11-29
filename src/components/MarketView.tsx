@@ -20,6 +20,7 @@ export function MarketView({ user, players, roster, marketLocked, onSign, onInsp
   const [posFilter, setPosFilter] = useState<'ALL' | Position>('ALL');
   const [catFilter, setCatFilter] = useState<'ALL' | '1r ESO' | '2n ESO'>('ALL');
   const [onlyFit, setOnlyFit] = useState(false);
+  const [onlyBargains, setOnlyBargains] = useState(false);
   const [sortBy, setSortBy] = useState<SortKey>('price_desc');
   const [signingPlayer, setSigningPlayer] = useState<Player | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,6 +33,7 @@ export function MarketView({ user, players, roster, marketLocked, onSign, onInsp
       .filter((p) => (posFilter === 'ALL' ? true : p.position === posFilter))
       .filter((p) => (catFilter === 'ALL' ? true : p.category === catFilter))
       .filter((p) => (onlyFit ? p.status === 'fit' : true))
+      .filter((p) => (onlyBargains ? p.price <= 220000 : true))
       .filter((p) => `${p.name} ${p.surname} #${p.jersey_number}`.toLowerCase().includes(search.toLowerCase()));
 
     return [...list].sort((a, b) => {
@@ -40,7 +42,7 @@ export function MarketView({ user, players, roster, marketLocked, onSign, onInsp
       if (sortBy === 'avg_desc') return b.avg_points - a.avg_points;
       return b.price - b.previous_price - (a.price - a.previous_price);
     });
-  }, [players, posFilter, catFilter, onlyFit, search, sortBy]);
+  }, [players, posFilter, catFilter, onlyFit, onlyBargains, search, sortBy]);
 
   function getCompatibleSlots(pos: Position): SlotKey[] {
     if (pos === 'BASE') return ['BASE', 'SIXTH'];
@@ -113,16 +115,27 @@ export function MarketView({ user, players, roster, marketLocked, onSign, onInsp
           ))}
         </div>
 
-        <div className="flex items-center justify-between gap-2 text-xs">
-          <label className="inline-flex items-center gap-1.5 font-semibold text-slate-600 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={onlyFit}
-              onChange={(e) => setOnlyFit(e.target.checked)}
-              className="rounded accent-blue-700"
-            />
-            Només disponibles (sense lesionats)
-          </label>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex items-center gap-1.5 font-semibold text-slate-600 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={onlyFit}
+                onChange={(e) => setOnlyFit(e.target.checked)}
+                className="rounded accent-blue-700"
+              />
+              Disponibles
+            </label>
+            <label className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={onlyBargains}
+                onChange={(e) => setOnlyBargains(e.target.checked)}
+                className="rounded accent-emerald-600"
+              />
+              Oportunitats (&le;220K)
+            </label>
+          </div>
 
           <select
             value={sortBy}

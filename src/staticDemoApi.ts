@@ -8,7 +8,12 @@ import type {
   User,
 } from './types';
 
-const STORAGE_KEY = 'lliga_sas_static_demo_v1';
+const STORAGE_KEY = 'lliga_sas_static_demo_v2';
+
+export function resetStaticDemoDb() {
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem('lliga_sas_static_demo_v1');
+}
 
 interface StoredUser extends User {
   password: string;

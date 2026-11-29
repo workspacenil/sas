@@ -1,17 +1,19 @@
 import { useState } from 'react';
-import { Camera, LogOut, ShieldCheck, BookOpen, Smartphone, Save } from 'lucide-react';
-import { api, formatMoney, uploadImageFile } from '../api';
-import type { LeagueSettings, User } from '../types';
+import { Camera, LogOut, ShieldCheck, BookOpen, Smartphone, Save, Award, RotateCcw } from 'lucide-react';
+import { api, formatMoney, IS_STATIC_DEMO, uploadImageFile } from '../api';
+import { resetStaticDemoDb } from '../staticDemoApi';
+import type { LeagueSettings, RosterItem, User } from '../types';
 
 interface Props {
   user: User;
   settings: LeagueSettings;
+  roster: RosterItem[];
   onUserUpdated: (user: User) => void;
   onLogout: () => void;
   onOpenAdmin: () => void;
 }
 
-export function ProfileView({ user, settings, onUserUpdated, onLogout, onOpenAdmin }: Props) {
+export function ProfileView({ user, settings, roster, onUserUpdated, onLogout, onOpenAdmin }: Props) {
   const [displayName, setDisplayName] = useState(user.display_name);
   const [teamName, setTeamName] = useState(user.team_name);
   const [currentPassword, setCurrentPassword] = useState('');
@@ -180,6 +182,48 @@ export function ProfileView({ user, settings, onUserUpdated, onLogout, onOpenAdm
         </button>
       </form>
 
+      {/* Manager Achievements / Badges */}
+      <div className="rounded-3xl bg-white p-4 shadow-xs border border-slate-200 space-y-2.5">
+        <h3 className="font-display text-lg font-extrabold uppercase text-blue-900 flex items-center gap-2">
+          <Award className="h-5 w-5 text-amber-500" />
+          Insígnies de Mànager
+        </h3>
+        <div className="grid grid-cols-2 gap-2 text-xs">
+          {[
+            {
+              title: 'Quintet Complet',
+              desc: '6/6 jugadors fitxats',
+              earned: roster.length === 6,
+            },
+            {
+              title: 'Capità Triat',
+              desc: 'Has designat capità ×2',
+              earned: Boolean(user.captain_player_id),
+            },
+            {
+              title: 'Rei del Bròker',
+              desc: 'Valor > 1.600.000 €',
+              earned: user.budget_remaining + roster.reduce((s, r) => s + r.price, 0) > 1600000,
+            },
+            {
+              title: 'Jornada Top (60+)',
+              desc: '60+ pts en una jornada',
+              earned: user.last_round_points >= 60 || user.total_points >= 60,
+            },
+          ].map((b) => (
+            <div
+              key={b.title}
+              className={`rounded-2xl border p-2.5 transition ${
+                b.earned ? 'bg-amber-50 border-amber-300 text-slate-900' : 'bg-slate-50 border-slate-200 text-slate-400 opacity-70'
+              }`}
+            >
+              <p className="font-extrabold">{b.earned ? '🏆 ' : '🔒 '} {b.title}</p>
+              <p className="text-[10px] mt-0.5">{b.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Rules Card */}
       <div className="rounded-3xl bg-white p-4 shadow-xs border border-slate-200 space-y-2.5">
         <h3 className="font-display text-lg font-extrabold uppercase text-blue-900 flex items-center gap-2">
@@ -216,6 +260,21 @@ export function ProfileView({ user, settings, onUserUpdated, onLogout, onOpenAdm
           </p>
         </div>
       </div>
+
+      {IS_STATIC_DEMO && (
+        <button
+          onClick={() => {
+            if (confirm('Vols reiniciar totes les dades de demostració del teu navegador?')) {
+              resetStaticDemoDb();
+              window.location.reload();
+            }
+          }}
+          className="w-full flex items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white py-2.5 text-xs font-extrabold text-slate-700 hover:bg-slate-50 cursor-pointer"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          Reiniciar dades de demostració (GitHub Pages)
+        </button>
+      )}
     </div>
   );
 }

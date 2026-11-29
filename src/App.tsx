@@ -20,6 +20,7 @@ export function App() {
   const [tab, setTab] = useState<Tab>('team');
   const [inspectPlayerId, setInspectPlayerId] = useState<number | null>(null);
   const [errorBanner, setErrorBanner] = useState('');
+  const [toastBanner, setToastBanner] = useState('');
 
   const refresh = useCallback(async () => {
     const res = await api<BootstrapResponse>('/api/bootstrap');
@@ -33,6 +34,11 @@ export function App() {
   function showError(err: any) {
     setErrorBanner(err?.message || 'Error inesperat');
     setTimeout(() => setErrorBanner(''), 3500);
+  }
+
+  function showToast(msg: string) {
+    setToastBanner(msg);
+    setTimeout(() => setToastBanner(''), 2600);
   }
 
   if (!data) {
@@ -66,6 +72,8 @@ export function App() {
         body: JSON.stringify({ slot, playerId }),
       });
       setData((prev) => (prev ? { ...prev, user: res.user, roster: res.roster } : prev));
+      const signed = res.roster.find((r) => r.player_id === playerId);
+      showToast(signed ? `Fitxat ${signed.name} ${signed.surname}!` : 'Jugador fitxat!');
     } catch (err) {
       showError(err);
       throw err;
@@ -79,6 +87,7 @@ export function App() {
         body: JSON.stringify({ slot }),
       });
       setData((prev) => (prev ? { ...prev, user: res.user, roster: res.roster } : prev));
+      showToast('Jugador venut!');
     } catch (err) {
       showError(err);
     }
@@ -91,6 +100,7 @@ export function App() {
         body: JSON.stringify({ fromSlot, toSlot }),
       });
       setData((prev) => (prev ? { ...prev, roster: res.roster } : prev));
+      showToast('Posicions actualitzades!');
     } catch (err) {
       showError(err);
     }
@@ -103,6 +113,7 @@ export function App() {
         body: JSON.stringify({ playerId }),
       });
       setData((prev) => (prev ? { ...prev, user: res.user } : prev));
+      showToast('Capità actualitzat (×2 punts)!');
     } catch (err) {
       showError(err);
     }
@@ -114,6 +125,7 @@ export function App() {
         method: 'POST',
       });
       setData((prev) => (prev ? { ...prev, user: res.user, roster: res.roster } : prev));
+      showToast('Equip completat automàticament!');
     } catch (err) {
       showError(err);
     }
@@ -125,6 +137,7 @@ export function App() {
         method: 'POST',
       });
       setData((prev) => (prev ? { ...prev, user: res.user, roster: res.roster } : prev));
+      showToast('Pista buidada!');
     } catch (err) {
       showError(err);
     }
@@ -164,6 +177,12 @@ export function App() {
         </div>
       )}
 
+      {toastBanner && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 rounded-full bg-emerald-600 text-white px-4 py-2 text-xs font-extrabold shadow-xl">
+          {toastBanner}
+        </div>
+      )}
+
       <main className="mx-auto max-w-2xl px-4 py-4">
         {tab === 'team' && (
           <div className="space-y-3">
@@ -181,6 +200,7 @@ export function App() {
               onMoveSlot={handleMoveSlot}
               onAutofill={handleAutofill}
               onClearTeam={handleClearTeam}
+              onNotify={showToast}
               onInspectPlayer={setInspectPlayerId}
             />
           </div>
@@ -205,6 +225,7 @@ export function App() {
           <ProfileView
             user={user}
             settings={data.settings}
+            roster={data.roster}
             onUserUpdated={(updated) => setData((prev) => (prev ? { ...prev, user: updated } : prev))}
             onLogout={handleLogout}
             onOpenAdmin={() => setTab('admin')}
