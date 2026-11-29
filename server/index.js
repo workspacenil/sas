@@ -524,6 +524,49 @@ app.post('/api/team/autofill', requireAuth, (req, res) => {
   res.json({ user: sanitizeUser(updatedUser), roster: getUserRoster(user.id) });
 });
 
+app.post('/api/team/clear', requireAuth, (req, res) => {
+  const lock = isMarketLocked();
+  if (lock.locked) return res.status(403).json({ error: lock.reason });
+
+  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+  if (user.squad_locked) {
+    return res.status(400).json({ error: 'Un cop iniciada la lliga, ven els jugadors d’un en un segons els canvis disponibles.' });
+  }
+
+  const roster = getUserRoster(user.id);
+  const refund = roster.reduce((s, r) => s + r.price, 0);
+
+  db.exec('BEGIN');
+  try {
+    db.prepare('DELETE FROM user_roster WHERE user_id = ?').run(user.id);
+    db.prepare('UPDATE users SET budget_remaining = ?, captain_player_id = NULL WHERE id = ?').run(
+      user.budget_remaining + refund,
+      user.id
+    );
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+
+  const updatedUser = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+  res.json({ user: sanitizeUser(updatedUser), roster: [] });
+});
+
+app.get('/api/team/history', requireAuth, (req, res) => {
+  const rows = db
+    .prepare(`
+      SELECT urs.round_id, urs.round_points, urs.team_value, urs.captain_player_id,
+             r.round_number, r.title, r.match_date
+      FROM user_round_snapshots urs
+      JOIN rounds r ON r.id = urs.round_id
+      WHERE urs.user_id = ?
+      ORDER BY r.round_number DESC
+    `)
+    .all(req.user.id);
+  res.json({ history: rows });
+});
+
 // --- LEADERBOARD & ROUNDS ---
 app.get('/api/leaderboard', (req, res) => {
   const users = db

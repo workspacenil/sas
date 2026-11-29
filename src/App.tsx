@@ -119,6 +119,17 @@ export function App() {
     }
   }
 
+  async function handleClearTeam() {
+    try {
+      const res = await api<{ user: User; roster: RosterItem[] }>('/api/team/clear', {
+        method: 'POST',
+      });
+      setData((prev) => (prev ? { ...prev, user: res.user, roster: res.roster } : prev));
+    } catch (err) {
+      showError(err);
+    }
+  }
+
   async function handleLogout() {
     await api('/api/auth/logout', { method: 'POST' });
     await refresh();
@@ -169,6 +180,7 @@ export function App() {
               onMakeCaptain={handleMakeCaptain}
               onMoveSlot={handleMoveSlot}
               onAutofill={handleAutofill}
+              onClearTeam={handleClearTeam}
               onInspectPlayer={setInspectPlayerId}
             />
           </div>

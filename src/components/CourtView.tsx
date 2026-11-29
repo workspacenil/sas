@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
-import { Plus, Crown, ArrowLeftRight, AlertTriangle, CheckCircle2, X, Search, Sparkles } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Plus, Crown, ArrowLeftRight, AlertTriangle, CheckCircle2, X, Search, Sparkles, RotateCcw, History } from 'lucide-react';
 import type { LeagueSettings, Player, RosterItem, SlotKey, User } from '../types';
-import { formatCompactMoney, formatMoney } from '../api';
+import { api, formatCompactMoney, formatMoney } from '../api';
 import { PlayerAvatar, PositionBadge, StatusBadge } from './PlayerAvatar';
 
 interface Props {
@@ -16,7 +16,16 @@ interface Props {
   onMakeCaptain: (playerId: number) => Promise<void>;
   onMoveSlot: (fromSlot: SlotKey, toSlot: SlotKey) => Promise<void>;
   onAutofill: () => Promise<void>;
+  onClearTeam: () => Promise<void>;
   onInspectPlayer: (playerId: number) => void;
+}
+
+interface TeamHistoryItem {
+  round_id: number;
+  round_number: number;
+  title: string;
+  round_points: number;
+  team_value: number;
 }
 
 const SLOT_LABELS: Record<SlotKey, { short: string; req: string }> = {
@@ -40,12 +49,20 @@ export function CourtView({
   onMakeCaptain,
   onMoveSlot,
   onAutofill,
+  onClearTeam,
   onInspectPlayer,
 }: Props) {
   const [pickingSlot, setPickingSlot] = useState<SlotKey | null>(null);
   const [actionSlot, setActionSlot] = useState<RosterItem | null>(null);
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(false);
+  const [teamHistory, setTeamHistory] = useState<TeamHistoryItem[]>([]);
+
+  useEffect(() => {
+    api<{ history: TeamHistoryItem[] }>('/api/team/history')
+      .then((res) => setTeamHistory(res.history))
+      .catch(() => {});
+  }, [user.total_points, user.last_round_points]);
 
   const rosterBySlot = useMemo(() => {
     const map = new Map<SlotKey, RosterItem>();
@@ -109,6 +126,8 @@ export function CourtView({
     }
 
     const isCap = user.captain_player_id === item.player_id;
+    const marketMatch = players.find((p) => p.id === item.player_id);
+    const lastPts = marketMatch?.last_stats?.fantasy_points;
     return (
       <button
         key={slot}
@@ -119,7 +138,14 @@ export function CourtView({
             : 'bg-white/95 hover:bg-white'
         }`}
       >
-        <span className="text-[9px] font-extrabold tracking-wider text-blue-700 uppercase mb-1">{meta.short}</span>
+        <div className="w-full flex items-center justify-between px-0.5 mb-1">
+          <span className="text-[9px] font-extrabold tracking-wider text-blue-700 uppercase">{meta.short}</span>
+          {lastPts !== undefined && (
+            <span className="rounded bg-blue-100 px-1 py-0.5 text-[9px] font-black text-blue-900 leading-none">
+              {lastPts.toFixed(0)}p
+            </span>
+          )}
+        </div>
         <PlayerAvatar
           photoUrl={item.photo_url}
           name={item.name}
@@ -172,7 +198,25 @@ export function CourtView({
           <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">El Meu Quintet + 6è Home</p>
           <h2 className="font-display text-2xl font-extrabold uppercase text-slate-900 leading-none">{user.team_name}</h2>
         </div>
-        <div className="text-right flex items-center gap-2">
+        <div className="text-right flex items-center gap-1.5">
+          {!user.squad_locked && roster.length > 0 && !marketLocked && (
+            <button
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await onClearTeam();
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              disabled={busy}
+              title="Buidar pista per tornar a començar"
+              className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-1.5 text-[11px] font-extrabold text-slate-700 hover:bg-slate-300 disabled:opacity-60 transition cursor-pointer"
+            >
+              <RotateCcw className="h-3 w-3" />
+              Buidar
+            </button>
+          )}
           {roster.length < 6 && !marketLocked && (
             <button
               onClick={async () => {
@@ -271,6 +315,29 @@ export function CourtView({
           </div>
         </div>
       </div>
+
+      {/* Team Round History */}
+      {teamHistory.length > 0 && (
+        <div className="rounded-3xl bg-white border border-slate-200 p-4 space-y-2.5">
+          <h3 className="font-display text-lg font-extrabold uppercase text-blue-900 flex items-center gap-2">
+            <History className="h-4 w-4 text-blue-700" />
+            Les Meves Jornades
+          </h3>
+          <div className="space-y-1.5">
+            {teamHistory.map((h) => (
+              <div key={h.round_id} className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs">
+                <div>
+                  <span className="font-extrabold text-slate-900">{h.title}</span>
+                  <span className="ml-2 text-[11px] text-slate-500">Valor: {formatCompactMoney(h.team_value)}</span>
+                </div>
+                <span className="rounded-lg bg-blue-700 px-2.5 py-0.5 font-extrabold text-white">
+                  {h.round_points.toFixed(1)} pts
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Slot Picker Modal */}
       {pickingSlot && (

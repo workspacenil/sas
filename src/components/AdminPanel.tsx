@@ -17,7 +17,7 @@ import {
   RotateCcw,
   Upload,
 } from 'lucide-react';
-import { api, formatMoney, uploadImageFile } from '../api';
+import { api, formatCompactMoney, formatMoney, uploadImageFile } from '../api';
 import type { InjuryStatus, LeagueSettings, Player, Position, Round, RoundStatRow } from '../types';
 import { PlayerAvatar, PositionBadge } from './PlayerAvatar';
 
@@ -769,6 +769,13 @@ export function AdminPanel({ settings, players, rounds, onRefresh }: Props) {
                   ? Math.round(val * (1 + settings.victory_bonus_pct / 100) * 10) / 10
                   : val;
 
+                const expectedVal = p.price / 25000;
+                const pct = d.played ? Math.max(-0.15, Math.min(0.15, (fantasy - expectedVal) * 0.018)) : 0;
+                const previewNextPrice = d.played
+                  ? Math.max(75000, Math.min(900000, Math.round((p.price * (1 + pct)) / 1000) * 1000))
+                  : p.price;
+                const priceDiff = previewNextPrice - p.price;
+
                 const update = (patch: Partial<StatDraft>) =>
                   setStatDrafts((prev) => ({ ...prev, [p.id]: { ...prev[p.id], ...patch } }));
 
@@ -795,9 +802,16 @@ export function AdminPanel({ settings, players, rounds, onRefresh }: Props) {
                           />
                           Juga
                         </label>
-                        <span className="rounded-lg bg-blue-50 px-2 py-1 text-xs font-extrabold text-blue-900">
-                          {fantasy.toFixed(1)} pts
-                        </span>
+                        <div className="text-right">
+                          <span className="inline-block rounded-lg bg-blue-50 px-2 py-0.5 text-xs font-extrabold text-blue-900">
+                            {fantasy.toFixed(1)} pts
+                          </span>
+                          {roundMeta.status !== 'closed' && d.played && priceDiff !== 0 && (
+                            <p className={`text-[10px] font-bold ${priceDiff > 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                              {formatCompactMoney(p.price)} → {formatCompactMoney(previewNextPrice)}
+                            </p>
+                          )}
+                        </div>
                       </div>
                     </div>
 

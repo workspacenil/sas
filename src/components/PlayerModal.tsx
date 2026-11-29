@@ -153,6 +153,19 @@ export function PlayerModal({
                 </div>
               </div>
 
+              {/* SuperManager Broker Target Calculator */}
+              <div className="rounded-2xl bg-blue-50/80 border border-blue-200 p-3 flex items-center justify-between gap-3 text-xs">
+                <div>
+                  <p className="font-extrabold text-blue-950 uppercase tracking-wide text-[10px]">
+                    Calculadora Bròker · Pròxima Jornada
+                  </p>
+                  <p className="text-blue-900 mt-0.5">
+                    Puja de preu amb <strong>&gt; {(player.price / 25000).toFixed(1)} pts</strong> · Màxim (+15%) amb{' '}
+                    <strong>{(player.price / 25000 + 8.3).toFixed(1)} pts</strong>
+                  </p>
+                </div>
+              </div>
+
               {/* Action buttons */}
               {!marketLocked && (
                 <div className="flex flex-wrap gap-2">

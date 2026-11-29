@@ -417,6 +417,41 @@ export async function handleStaticDemoRequest<T>(url: string, options: RequestIn
     return { user: sanitizeUser(currentUser), roster: getRosterItems(db, currentUser.id) } as T;
   }
 
+  if (path === '/api/team/clear' && method === 'POST') {
+    if (!currentUser) throw new Error('Sessió no iniciada');
+    const lock = getLock(db);
+    if (lock.locked) throw new Error(lock.reason);
+    if (currentUser.squad_locked) {
+      throw new Error('Un cop iniciada la lliga, ven els jugadors d’un en un segons els canvis disponibles.');
+    }
+    const items = getRosterItems(db, currentUser.id);
+    currentUser.budget_remaining += items.reduce((s, r) => s + r.price, 0);
+    currentUser.captain_player_id = null;
+    db.roster = db.roster.filter((r) => r.user_id !== currentUser.id);
+    saveDb(db);
+    return { user: sanitizeUser(currentUser), roster: [] } as T;
+  }
+
+  if (path === '/api/team/history' && method === 'GET') {
+    if (!currentUser) throw new Error('Sessió no iniciada');
+    const history = db.snapshots
+      .filter((s) => s.user_id === currentUser.id)
+      .map((s) => {
+        const r = db.rounds.find((x) => x.id === s.round_id);
+        return {
+          round_id: s.round_id,
+          round_points: s.round_points,
+          team_value: s.team_value,
+          captain_player_id: s.captain_player_id,
+          round_number: r?.round_number || 0,
+          title: r?.title || '',
+          match_date: r?.match_date || '',
+        };
+      })
+      .sort((a, b) => b.round_number - a.round_number);
+    return { history } as T;
+  }
+
   if (path === '/api/leaderboard' && method === 'GET') {
     const managers = db.users
       .map((u) => {
@@ -688,6 +723,19 @@ export async function handleStaticDemoRequest<T>(url: string, options: RequestIn
         }
         roundPts = Math.round(roundPts * 10) / 10;
       }
+      const refreshedSquadValue = items.reduce((sum, it) => {
+        const up = db.players.find((x) => x.id === it.player_id);
+        return sum + (up ? up.price : it.price);
+      }, 0);
+      db.snapshots = db.snapshots.filter((s) => !(s.round_id === id && s.user_id === u.id));
+      db.snapshots.push({
+        round_id: id,
+        user_id: u.id,
+        captain_player_id: u.captain_player_id,
+        lineup_json: JSON.stringify(items),
+        round_points: roundPts,
+        team_value: u.budget_remaining + refreshedSquadValue,
+      });
       u.total_points = Math.round((u.total_points + roundPts) * 10) / 10;
       u.last_round_points = roundPts;
       u.changes_used_this_round = 0;

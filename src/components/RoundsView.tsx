@@ -38,6 +38,15 @@ export function RoundsView({ rounds, onInspectPlayer }: Props) {
   const playedStats = stats.filter((s) => s.played === 1);
   const mvp = playedStats[0];
 
+  const idealFive =
+    currentRound?.status === 'closed'
+      ? [
+          ...playedStats.filter((s) => s.position === 'BASE').slice(0, 1),
+          ...playedStats.filter((s) => s.position === 'ALER').slice(0, 2),
+          ...playedStats.filter((s) => s.position === 'PIVOT').slice(0, 2),
+        ]
+      : [];
+
   return (
     <div className="space-y-4">
       <div className="px-1">
@@ -151,6 +160,37 @@ export function RoundsView({ rounds, onInspectPlayer }: Props) {
               {(mvp.fantasy_points ?? 0).toFixed(1)}
             </div>
             <div className="text-[9px] font-extrabold uppercase text-slate-900">Fantasy</div>
+          </div>
+        </div>
+      )}
+
+      {idealFive.length > 0 && (
+        <div className="rounded-2xl bg-white border border-blue-200 p-3.5 space-y-2">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-blue-800">
+            Quintet Ideal de la Jornada
+          </p>
+          <div className="grid grid-cols-5 gap-1.5">
+            {idealFive.map((s) => (
+              <button
+                key={s.player_id}
+                onClick={() => onInspectPlayer(s.player_id)}
+                className="flex flex-col items-center rounded-xl bg-blue-50/70 p-1.5 text-center hover:bg-blue-100 transition cursor-pointer"
+              >
+                <PlayerAvatar
+                  photoUrl={s.photo_url}
+                  name={s.name}
+                  surname={s.surname}
+                  jerseyNumber={s.jersey_number}
+                  position={s.position}
+                  status={s.status}
+                  size="sm"
+                />
+                <span className="mt-1 text-[10px] font-extrabold text-slate-900 truncate max-w-full">
+                  {s.name}
+                </span>
+                <span className="text-[9px] font-black text-blue-800">{(s.fantasy_points ?? 0).toFixed(0)}p</span>
+              </button>
+            ))}
           </div>
         </div>
       )}
