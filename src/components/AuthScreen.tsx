@@ -47,9 +47,9 @@ export function AuthScreen({ settings, onAuthenticated }: Props) {
       <div className="w-full max-w-md space-y-5">
         <div className="text-center text-white space-y-2">
           <img
-            src={settings.club_logo_url || `${import.meta.env.BASE_URL}icons/sas-icon.svg`}
+            src={settings.club_logo_url || `${import.meta.env.BASE_URL}icons/sas-logo.jpg`}
             alt="SA Súria"
-            className="mx-auto h-20 w-20 rounded-2xl shadow-xl ring-4 ring-white/20 bg-blue-950 object-cover"
+            className="mx-auto h-24 w-24 rounded-3xl p-1 shadow-xl ring-4 ring-white/30 bg-white object-contain"
           />
           <h1 className="font-display text-3xl font-extrabold uppercase tracking-wide">{settings.league_name}</h1>
           <p className="text-xs font-semibold text-blue-200">{settings.season}</p>

@@ -10,7 +10,7 @@ interface Props {
 }
 
 export function SasHeader({ settings, user, marketLocked, onOpenAdmin }: Props) {
-  const logoSrc = settings.club_logo_url || `${import.meta.env.BASE_URL}icons/sas-icon.svg`;
+  const logoSrc = settings.club_logo_url || `${import.meta.env.BASE_URL}icons/sas-logo.jpg`;
 
   return (
     <header className="sas-gradient text-white sticky top-0 z-30 shadow-lg border-b border-blue-400/20">
@@ -19,7 +19,7 @@ export function SasHeader({ settings, user, marketLocked, onOpenAdmin }: Props) 
           <img
             src={logoSrc}
             alt="Escut SA Súria"
-            className="h-10 w-10 rounded-xl object-cover shadow ring-2 ring-white/25 bg-blue-950 shrink-0"
+            className="h-10 w-10 rounded-xl object-contain p-0.5 shadow ring-2 ring-white/40 bg-white shrink-0"
           />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">

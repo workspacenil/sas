@@ -38,7 +38,7 @@ export function App() {
   if (!data) {
     return (
       <div className="min-h-screen sas-gradient flex flex-col items-center justify-center text-white p-6">
-        <img src={`${import.meta.env.BASE_URL}icons/sas-icon.svg`} alt="SA Súria" className="h-20 w-20 rounded-2xl shadow-xl animate-pulse" />
+        <img src={`${import.meta.env.BASE_URL}icons/sas-logo.jpg`} alt="SA Súria" className="h-24 w-24 rounded-3xl p-1 bg-white object-contain shadow-xl animate-pulse" />
         <p className="mt-4 font-display text-xl font-extrabold uppercase tracking-wider">Carregant SuperManager SAS...</p>
       </div>
     );

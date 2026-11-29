@@ -2,9 +2,9 @@
 
 @layer base {
   :root {
-    --sas-navy: #061b44;
-    --sas-royal: #0b4ea2;
-    --sas-sky: #1e88e5;
+    --sas-navy: #001c55;
+    --sas-royal: #003893;
+    --sas-sky: #1565c0;
     --sas-ice: #eff6ff;
   }
 
@@ -21,13 +21,13 @@
 }
 
 .sas-gradient {
-  background: linear-gradient(135deg, #061b44 0%, #0b4ea2 62%, #1565c0 100%);
+  background: linear-gradient(135deg, #001c55 0%, #003893 60%, #0d52bd 100%);
 }
 
 .sas-court-bg {
   background:
-    radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.25), transparent 55%),
-    linear-gradient(180deg, #092c6d 0%, #0b4ea2 48%, #072760 100%);
+    radial-gradient(circle at 50% 0%, rgba(96, 165, 250, 0.25), transparent 55%),
+    linear-gradient(180deg, #002366 0%, #003893 50%, #00205b 100%);
 }
 
 .no-scrollbar::-webkit-scrollbar {

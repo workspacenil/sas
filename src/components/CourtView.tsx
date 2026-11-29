@@ -215,6 +215,13 @@ export function CourtView({
           <line x1="14" y1="360" x2="386" y2="360" stroke="#93C5FD" strokeWidth="2.5" />
         </svg>
 
+        {/* Center Court SAS Watermark */}
+        <img
+          src={`${import.meta.env.BASE_URL}icons/sas-logo.jpg`}
+          alt=""
+          className="pointer-events-none absolute left-1/2 top-[48%] -translate-x-1/2 -translate-y-1/2 h-24 w-24 rounded-2xl object-contain opacity-15 mix-blend-screen"
+        />
+
         <div className="relative z-10 space-y-3">
           {/* Row 1: 2 Pivots near the hoop */}
           <div className="grid grid-cols-2 gap-3 max-w-xs mx-auto">

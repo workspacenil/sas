@@ -888,9 +888,9 @@ export function AdminPanel({ settings, players, rounds, onRefresh }: Props) {
         <form onSubmit={handleSaveLeague} className="rounded-3xl bg-white border border-slate-200 p-4 space-y-3">
           <div className="flex items-center gap-3">
             <img
-              src={leagueForm.club_logo_url || `${import.meta.env.BASE_URL}icons/sas-icon.svg`}
+              src={leagueForm.club_logo_url || `${import.meta.env.BASE_URL}icons/sas-logo.jpg`}
               alt="Escut"
-              className="h-14 w-14 rounded-2xl object-cover border border-slate-200 bg-blue-950"
+              className="h-14 w-14 rounded-2xl p-0.5 object-contain border border-slate-200 bg-white"
             />
             <label className="inline-flex items-center gap-2 rounded-xl bg-blue-50 px-3 py-2 text-xs font-extrabold text-blue-800 cursor-pointer hover:bg-blue-100">
               <Camera className="h-4 w-4" />

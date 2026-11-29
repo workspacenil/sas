@@ -1,5 +1,5 @@
-const CACHE_NAME = 'lliga-sas-v2';
-const APP_SHELL = ['./', './manifest.webmanifest', './icons/sas-icon.svg'];
+const CACHE_NAME = 'lliga-sas-v3';
+const APP_SHELL = ['./', './manifest.webmanifest', './icons/sas-logo.jpg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
