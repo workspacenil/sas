@@ -23,6 +23,7 @@ function formatCatalanDate(dateStr: string): string {
 export function RoundsView({ rounds, onInspectPlayer }: Props) {
   const [selectedId, setSelectedId] = useState<number | null>(rounds[0]?.id ?? null);
   const [roundDetail, setRoundDetail] = useState<{ round: Round; stats: RoundStatRow[] } | null>(null);
+  const [viewMode, setViewMode] = useState<'detail' | 'calendar'>('detail');
 
   useEffect(() => {
     if (!selectedId && rounds[0]) setSelectedId(rounds[0].id);
@@ -49,10 +50,92 @@ export function RoundsView({ rounds, onInspectPlayer }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="px-1">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Horaris, Estat i Punts</p>
-        <h2 className="font-display text-2xl font-extrabold uppercase text-slate-900 leading-none">Partits i Jornades</h2>
+      <div className="flex items-center justify-between gap-2 px-1">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Horaris, Estat i Punts</p>
+          <h2 className="font-display text-2xl font-extrabold uppercase text-slate-900 leading-none">Partits i Jornades</h2>
+        </div>
+
+        <div className="flex rounded-xl bg-slate-200/80 p-1 text-xs font-extrabold">
+          <button
+            onClick={() => setViewMode('detail')}
+            className={`rounded-lg px-2.5 py-1.5 transition cursor-pointer ${
+              viewMode === 'detail' ? 'bg-blue-700 text-white shadow-xs' : 'text-slate-600'
+            }`}
+          >
+            Jornada
+          </button>
+          <button
+            onClick={() => setViewMode('calendar')}
+            className={`rounded-lg px-2.5 py-1.5 transition cursor-pointer ${
+              viewMode === 'calendar' ? 'bg-blue-700 text-white shadow-xs' : 'text-slate-600'
+            }`}
+          >
+            Calendari
+          </button>
+        </div>
       </div>
+
+      {viewMode === 'calendar' ? (
+        <div className="space-y-2.5">
+          {[...rounds]
+            .sort((a, b) => a.round_number - b.round_number)
+            .map((r) => (
+              <button
+                key={r.id}
+                onClick={() => {
+                  setSelectedId(r.id);
+                  setViewMode('detail');
+                }}
+                className={`w-full text-left rounded-2xl border p-3.5 transition cursor-pointer ${
+                  r.status === 'live'
+                    ? 'bg-red-50 border-red-400'
+                    : 'bg-white border-slate-200 hover:border-blue-400'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-extrabold uppercase text-blue-800">
+                    Jornada {r.round_number}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${
+                      r.status === 'live'
+                        ? 'bg-red-600 text-white'
+                        : r.status === 'closed'
+                        ? 'bg-slate-200 text-slate-700'
+                        : 'bg-emerald-100 text-emerald-800'
+                    }`}
+                  >
+                    {r.status === 'live' ? 'EN JOC ARA' : r.status === 'closed' ? 'Finalitzada' : 'Pròxima'}
+                  </span>
+                </div>
+                <p className="font-display text-lg font-extrabold uppercase text-slate-900 mt-1">{r.title}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 font-semibold">
+                  <span className="inline-flex items-center gap-1 capitalize">
+                    <Calendar className="h-3.5 w-3.5" />
+                    {formatCatalanDate(r.match_date)}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="h-3.5 w-3.5" />
+                    {r.match_time ? `${r.match_time} h` : 'Hora pendent'}
+                  </span>
+                  {r.match_location && (
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="h-3.5 w-3.5" />
+                      {r.match_location}
+                    </span>
+                  )}
+                </div>
+                {r.sas_score !== null && r.opponent_score !== null && (
+                  <p className="mt-1.5 text-xs font-black text-blue-900">
+                    Marcador: SA Súria {r.sas_score} - {r.opponent_score} Rival
+                  </p>
+                )}
+              </button>
+            ))}
+        </div>
+      ) : (
+        <>
 
       {/* Round pills */}
       <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -262,6 +345,8 @@ export function RoundsView({ rounds, onInspectPlayer }: Props) {
           );
         })}
       </div>
+        </>
+      )}
     </div>
   );
 }

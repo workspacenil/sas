@@ -8,12 +8,23 @@ interface Props {
   user: User;
   settings: LeagueSettings;
   roster: RosterItem[];
+  canInstallPwa?: boolean;
+  onInstallPwa?: () => Promise<void>;
   onUserUpdated: (user: User) => void;
   onLogout: () => void;
   onOpenAdmin: () => void;
 }
 
-export function ProfileView({ user, settings, roster, onUserUpdated, onLogout, onOpenAdmin }: Props) {
+export function ProfileView({
+  user,
+  settings,
+  roster,
+  canInstallPwa = false,
+  onInstallPwa,
+  onUserUpdated,
+  onLogout,
+  onOpenAdmin,
+}: Props) {
   const [displayName, setDisplayName] = useState(user.display_name);
   const [teamName, setTeamName] = useState(user.team_name);
   const [currentPassword, setCurrentPassword] = useState('');
@@ -250,15 +261,25 @@ export function ProfileView({ user, settings, roster, onUserUpdated, onLogout, o
       </div>
 
       {/* PWA Install Tip */}
-      <div className="rounded-2xl bg-blue-50 border border-blue-200 p-3.5 flex items-start gap-2.5 text-xs text-blue-900">
-        <Smartphone className="h-5 w-5 text-blue-700 shrink-0 mt-0.5" />
-        <div>
-          <p className="font-extrabold">Instal·la-la com una App al mòbil (PWA)</p>
-          <p className="mt-0.5 text-blue-800">
-            Al navegador del mòbil (Safari o Chrome), prem <strong>Compartir</strong> o el menú <strong>⋮</strong> i tria{' '}
-            <strong>“Afegir a la pantalla d’inici”</strong>.
-          </p>
+      <div className="rounded-2xl bg-blue-50 border border-blue-200 p-3.5 space-y-2.5 text-xs text-blue-900">
+        <div className="flex items-start gap-2.5">
+          <Smartphone className="h-5 w-5 text-blue-700 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-extrabold">Instal·la-la com una App al mòbil (PWA)</p>
+            <p className="mt-0.5 text-blue-800">
+              Al navegador del mòbil (Safari o Chrome), prem <strong>Compartir</strong> o el menú <strong>⋮</strong> i tria{' '}
+              <strong>“Afegir a la pantalla d’inici”</strong>.
+            </p>
+          </div>
         </div>
+        {canInstallPwa && onInstallPwa && (
+          <button
+            onClick={onInstallPwa}
+            className="w-full rounded-xl bg-blue-700 py-2.5 text-xs font-extrabold text-white shadow hover:bg-blue-800 cursor-pointer"
+          >
+            Instal·lar App Lliga SAS ara
+          </button>
+        )}
       </div>
 
       {IS_STATIC_DEMO && (

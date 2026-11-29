@@ -1062,6 +1062,29 @@ export function AdminPanel({ settings, players, rounds, onRefresh }: Props) {
           >
             Desar configuració
           </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const backup = {
+                exported_at: new Date().toISOString(),
+                settings,
+                players,
+                rounds,
+              };
+              const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `lliga-sas-copia-${new Date().toISOString().slice(0, 10)}.json`;
+              a.click();
+              URL.revokeObjectURL(url);
+              notify('Còpia de seguretat descarregada!');
+            }}
+            className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 text-xs font-extrabold text-slate-700 hover:bg-slate-100 cursor-pointer"
+          >
+            Descarregar còpia de seguretat (JSON)
+          </button>
         </form>
       )}
 

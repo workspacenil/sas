@@ -349,6 +349,37 @@ export function CourtView({
         </div>
       </div>
 
+      {/* Last Round Squad Breakdown */}
+      {roster.some((r) => players.find((p) => p.id === r.player_id)?.last_stats) && (
+        <div className="rounded-3xl bg-white border border-slate-200 p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-lg font-extrabold uppercase text-blue-900">
+              Desglossament Última Jornada
+            </h3>
+            <span className="text-xs font-extrabold text-blue-800">{user.last_round_points.toFixed(1)} pts</span>
+          </div>
+          <div className="divide-y divide-slate-100 text-xs">
+            {(['BASE', 'ALER_1', 'ALER_2', 'PIVOT_1', 'PIVOT_2', 'SIXTH'] as SlotKey[]).map((s) => {
+              const item = rosterBySlot.get(s);
+              if (!item) return null;
+              const match = players.find((p) => p.id === item.player_id);
+              const basePts = match?.last_stats?.fantasy_points ?? 0;
+              const isCap = user.captain_player_id === item.player_id;
+              const finalPts = isCap ? basePts * 2 : basePts;
+              return (
+                <div key={s} className="py-1.5 flex items-center justify-between">
+                  <span className="font-semibold text-slate-700">
+                    {item.name} {item.surname}
+                    {isCap && <span className="ml-1.5 rounded bg-amber-300 px-1 py-0.5 text-[9px] font-black text-slate-950">C×2</span>}
+                  </span>
+                  <span className="font-extrabold text-blue-900">{finalPts.toFixed(1)} pts</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Team Round History */}
       {teamHistory.length > 0 && (
         <div className="rounded-3xl bg-white border border-slate-200 p-4 space-y-2.5">

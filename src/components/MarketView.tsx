@@ -28,6 +28,25 @@ export function MarketView({ user, players, roster, marketLocked, onSign, onInsp
   const ownedSet = useMemo(() => new Set(roster.map((r) => r.player_id)), [roster]);
   const rosterBySlot = useMemo(() => new Map(roster.map((r) => [r.slot, r])), [roster]);
 
+  const highlights = useMemo(() => {
+    if (players.length === 0) return [];
+    const mostValuable = [...players].sort((a, b) => b.price - a.price)[0];
+    const bestAvg = [...players].sort((a, b) => b.avg_points - a.avg_points || b.price - a.price)[0];
+    const topRiser = [...players].sort((a, b) => (b.price - b.previous_price) - (a.price - a.previous_price))[0];
+    return [
+      { label: 'Estrella (€)', player: mostValuable, value: formatCompactMoney(mostValuable.price) },
+      { label: 'Millor Mitj.', player: bestAvg, value: `${bestAvg.avg_points.toFixed(1)} pts` },
+      {
+        label: 'Bròker Top',
+        player: topRiser,
+        value:
+          topRiser.price - topRiser.previous_price !== 0
+            ? `${topRiser.price - topRiser.previous_price > 0 ? '+' : ''}${formatCompactMoney(topRiser.price - topRiser.previous_price)}`
+            : formatCompactMoney(topRiser.price),
+      },
+    ];
+  }, [players]);
+
   const filtered = useMemo(() => {
     const list = players
       .filter((p) => (posFilter === 'ALL' ? true : p.position === posFilter))
@@ -75,6 +94,25 @@ export function MarketView({ user, players, roster, marketLocked, onSign, onInsp
           <p className="text-xs font-extrabold">{formatMoney(user.budget_remaining)}</p>
         </div>
       </div>
+
+      {/* Market Highlights */}
+      {highlights.length > 0 && (
+        <div className="grid grid-cols-3 gap-2">
+          {highlights.map((h) => (
+            <button
+              key={h.label}
+              onClick={() => onInspectPlayer(h.player.id)}
+              className="rounded-2xl bg-white border border-slate-200 p-2.5 text-left hover:border-blue-400 transition cursor-pointer"
+            >
+              <p className="text-[9px] font-extrabold uppercase tracking-wider text-blue-700 truncate">{h.label}</p>
+              <p className="text-xs font-extrabold text-slate-900 truncate mt-0.5">
+                {h.player.name} {h.player.surname.charAt(0)}.
+              </p>
+              <p className="text-[11px] font-black text-blue-900 mt-0.5">{h.value}</p>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Search + Filters */}
       <div className="rounded-2xl bg-white p-3 shadow-xs border border-slate-200/80 space-y-2.5">

@@ -21,6 +21,7 @@ export function App() {
   const [inspectPlayerId, setInspectPlayerId] = useState<number | null>(null);
   const [errorBanner, setErrorBanner] = useState('');
   const [toastBanner, setToastBanner] = useState('');
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
 
   const refresh = useCallback(async () => {
     const res = await api<BootstrapResponse>('/api/bootstrap');
@@ -30,6 +31,15 @@ export function App() {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
 
   function showError(err: any) {
     setErrorBanner(err?.message || 'Error inesperat');
@@ -226,6 +236,13 @@ export function App() {
             user={user}
             settings={data.settings}
             roster={data.roster}
+            canInstallPwa={Boolean(installPrompt)}
+            onInstallPwa={async () => {
+              if (!installPrompt) return;
+              installPrompt.prompt();
+              await installPrompt.userChoice;
+              setInstallPrompt(null);
+            }}
             onUserUpdated={(updated) => setData((prev) => (prev ? { ...prev, user: updated } : prev))}
             onLogout={handleLogout}
             onOpenAdmin={() => setTab('admin')}
